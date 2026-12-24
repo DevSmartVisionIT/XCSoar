@@ -170,6 +170,7 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
 
   card_margin = std::max(Layout::Scale(1u), 1u);
   card_radius = Layout::Scale(6u);
+  card_padding = std::max(Layout::Scale(3u), 2u);
 
   unit_fraction_pen.Create(Layout::ScaleFinePenWidth(1), value.fg_color);
 

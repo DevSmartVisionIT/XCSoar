@@ -71,6 +71,9 @@ struct InfoBoxLook {
   /** half of the gap between two cards, and the corner radius */
   unsigned card_margin, card_radius;
 
+  /** the space between the side of a card and its text */
+  unsigned card_padding;
+
   void Initialise(bool inverse, bool use_colors,
                   unsigned width, unsigned scale_title_font);
 

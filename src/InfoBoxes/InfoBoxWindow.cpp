@@ -100,7 +100,13 @@ InfoBoxWindow::PaintTitle(Canvas &canvas)
   int x = std::max(1, title_rect.left + halftextwidth);
   int y = title_rect.top;
 
-  canvas.TextAutoClipped({x, y}, data.title);
+  if (IsCard()) {
+    /* a long title ends at the edge of the card, not of the window */
+    x = std::max((int)title_rect.left, halftextwidth);
+    canvas.DrawClippedText({x, y}, unsigned(title_rect.right - x),
+                           data.title);
+  } else
+    canvas.TextAutoClipped({x, y}, data.title);
 
   if (settings.border_style == InfoBoxSettings::BorderStyle::TAB &&
       halftextwidth > Layout::Scale(3)) {
@@ -187,7 +193,13 @@ InfoBoxWindow::PaintComment(Canvas &canvas)
                    (comment_rect.left + comment_rect.right - (int)tsize.width) / 2);
   int y = comment_rect.top;
 
-  canvas.TextAutoClipped({x, y}, data.comment);
+  if (IsCard()) {
+    /* a long comment ends at the edge of the card, not of the window */
+    x = std::max((int)comment_rect.left, x);
+    canvas.DrawClippedText({x, y}, unsigned(comment_rect.right - x),
+                           data.comment);
+  } else
+    canvas.TextAutoClipped({x, y}, data.comment);
 }
 
 void
@@ -402,8 +414,8 @@ InfoBoxWindow::OnResize(PixelSize new_size) noexcept
   /* the text stays inside the card, with a little air on each side */
   const bool is_card = IsCard();
   PixelRect rc = is_card ? GetCardRect() : GetClientRect();
-  if (is_card && rc.GetWidth() > 4 * look.card_margin)
-    rc.Grow(-(int)look.card_margin, 0);
+  if (is_card && rc.GetWidth() > 8 * look.card_padding)
+    rc.Grow(-(int)look.card_padding, 0);
 
   if (border_kind & BORDERLEFT)
     rc.left += look.border_width;
