@@ -11724,3 +11724,15 @@ msgstr ""
 
 msgid "No QNH"
 msgstr ""
+
+#, no-c-format
+msgid "Cards"
+msgstr ""
+
+#, no-c-format
+msgid "Draws each InfoBox as a dark rounded card, tinted by the kind of information it shows."
+msgstr ""
+
+#, no-c-format
+msgid "12 Bottom (Portrait) or Left + Right (Landscape)"
+msgstr ""

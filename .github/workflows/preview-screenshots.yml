@@ -1,0 +1,95 @@
+---
+# Screenshots of the flight screen for the fork's working branches.
+#
+# Builds the Linux target, runs it on a virtual X server while it
+# replays one of the test flights, and uploads PNG files.  This is how
+# a change to the look of the flight screen is checked without a
+# device: portrait and landscape, one picture per InfoBox border
+# style under review.
+name: preview-screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - computador-de-voo
+      - 'feat/**'
+    paths:
+      - 'src/**'
+      - 'Data/**'
+      - 'build/**'
+      - 'tools/preview-screenshots.sh'
+      - '.github/workflows/preview-screenshots.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: preview-screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    name: Flight screen screenshots
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 120
+    steps:
+      - name: Install checkout dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git \
+            ca-certificates rsync openssh-client zstd
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Mark git directory as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Cache ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: PREVIEW-UNIX-ccache
+          max-size: 2G
+
+      - name: Restore downloads cache
+        uses: actions/cache/restore@v6
+        with:
+          path: output/download
+          key: downloads-union-${{ hashFiles('build/libboost.mk', 'build/kobo.mk', 'build/python/build/libs.py', 'build/python/build/angle.py', 'build/prefetch_downloads.py') }}
+          restore-keys: |
+            downloads-union-
+          enableCrossOsArchive: true
+
+      - name: Install dependencies
+        run: |
+          ./ide/provisioning/install-debian-packages.sh UPDATE
+          ./ide/provisioning/install-debian-packages.sh BASE
+          ./ide/provisioning/install-debian-packages.sh LINUX
+          ./ide/provisioning/install-debian-packages.sh LIBINPUT_GBM
+          apt-get install -y --no-install-recommends \
+            xvfb xauth xdotool x11-utils imagemagick \
+            libgl1-mesa-dri libegl1 libgles2 libegl-mesa0
+          ./ide/provisioning/install-debian-packages.sh CLEAN
+
+      - name: Compile XCSoar
+        run: |
+          make -j$(nproc) TARGET=UNIX DEBUG=y USE_CCACHE=y \
+            output/UNIX/bin/xcsoar
+
+      - name: Take screenshots
+        run: ./tools/preview-screenshots.sh output/UNIX/bin/xcsoar shots
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: flight-screen-screenshots
+          path: shots
+          if-no-files-found: warn
+
+      - name: Show ccache stats
+        run: ccache --show-stats || true

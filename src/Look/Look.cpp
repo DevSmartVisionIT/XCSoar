@@ -4,6 +4,7 @@
 #include "Look.hpp"
 #include "UISettings.hpp"
 #include "GlobalSettings.hpp"
+#include "Asset.hpp"
 
 void
 Look::Initialise(const Font &map_font)
@@ -42,6 +43,12 @@ GetDarkMode(const UISettings &settings) noexcept
 static bool
 GetInfoBoxDarkMode(const UISettings &settings, bool dark_mode) noexcept
 {
+  /* a card is dark by definition; light text is the only readable
+     choice on it (e-paper has no cards, see InfoBoxWindow) */
+  if (HasColors() &&
+      settings.info_boxes.border_style == InfoBoxSettings::BorderStyle::CARD)
+    return true;
+
   switch (settings.info_boxes.theme) {
   case InfoBoxSettings::Theme::FOLLOW_GLOBAL:
     return dark_mode;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Copyright The XCSoar Project
 
+#include "Asset.hpp"
 #include "InfoBoxes/InfoBoxManager.hpp"
 #include "InfoBoxes/InfoBoxWindow.hpp"
 #include "InfoBoxes/InfoBoxLayout.hpp"
@@ -118,7 +119,8 @@ InfoBoxManager::DisplayInfoBox() noexcept
 
     if (needupdate || !infoboxes[i]->HasContent()) {
       infoboxes[i]->SetTitle(gettext(InfoBoxFactory::GetCaption(DisplayType)));
-      infoboxes[i]->SetContentProvider(InfoBoxFactory::Create(DisplayType));
+      infoboxes[i]->SetContentProvider(InfoBoxFactory::Create(DisplayType),
+                                       InfoBoxFactory::GetGroup(DisplayType));
       DisplayTypeLast[i] = DisplayType;
     }
 
@@ -214,14 +216,21 @@ InfoBoxManager::Create(ContainerWindow &parent,
   // create infobox windows
   for (unsigned i = layout.count; i-- > 0;) {
     const PixelRect &rc = layout.positions[i];
-    int Border =
-      settings.border_style == InfoBoxSettings::BorderStyle::TAB
+    /* a card has its own outline; lines between cards would cut
+       through the gaps */
+    const bool no_border =
+      settings.border_style == InfoBoxSettings::BorderStyle::TAB ||
+      /* without colours there are no cards, and the plain boxes
+         which are drawn instead need their separators */
+      (HasColors() &&
+       settings.border_style == InfoBoxSettings::BorderStyle::CARD);
+    int Border = no_border
       ? 0
       /* layout.geometry is the effective layout, while
          settings.geometry is the configured layout */
       : InfoBoxLayout::GetBorder(layout.geometry, layout.landscape, i);
 
-    if (settings.border_style != InfoBoxSettings::BorderStyle::TAB) {
+    if (!no_border) {
       /* an InfoBox at the outer edge of the layout has no border
          there, because that edge usually is the screen border; give it
          one when the layout was kept clear of the screen border */

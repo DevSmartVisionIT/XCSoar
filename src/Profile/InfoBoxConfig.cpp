@@ -145,6 +145,7 @@ Profile::Load(const ProfileMap &map, InfoBoxSettings &settings)
   case InfoBoxSettings::Geometry::TOP_LEFT_4:
   case InfoBoxSettings::Geometry::BOTTOM_RIGHT_4:
   case InfoBoxSettings::Geometry::SPLIT_3X6:
+  case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
     break;
 
   case InfoBoxSettings::Geometry::OBSOLETE_TOP_LEFT_4:

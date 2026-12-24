@@ -7,6 +7,7 @@
 #include "ui/canvas/Brush.hpp"
 #include "ui/canvas/Font.hpp"
 #include "util/Macros.hpp"
+#include "InfoBoxes/Content/Group.hpp"
 
 class Font;
 
@@ -56,10 +57,26 @@ struct InfoBoxLook {
 
   Color colors[7];
 
+  /**
+   * The "Cards" style (#InfoBoxSettings::BorderStyle::CARD): one
+   * accent colour per kind of information.  The title is drawn in
+   * the accent, and the card is filled with a dark tint of it.
+   */
+  Color card_accent_colors[unsigned(InfoBoxFactory::Group::COUNT)];
+  Color card_background_colors[unsigned(InfoBoxFactory::Group::COUNT)];
+
+  /** the colour between the cards */
+  Color card_gap_color;
+
+  /** half of the gap between two cards, and the corner radius */
+  unsigned card_margin, card_radius;
+
   void Initialise(bool inverse, bool use_colors,
                   unsigned width, unsigned scale_title_font);
 
   void ReinitialiseLayout(unsigned width, unsigned scale_title_font);
+
+  void InitialiseCards() noexcept;
 
   /** Colour of the long-press fill on an InfoBox or arrange card. */
   [[gnu::pure]]
@@ -72,6 +89,20 @@ struct InfoBoxLook {
       return colors[i];
     else
       return default_color;
+  }
+
+  Color GetCardAccentColor(InfoBoxFactory::Group group) const noexcept {
+    return card_accent_colors[unsigned(group) <
+                              ARRAY_SIZE(card_accent_colors)
+                              ? unsigned(group)
+                              : unsigned(InfoBoxFactory::Group::OTHER)];
+  }
+
+  Color GetCardBackgroundColor(InfoBoxFactory::Group group) const noexcept {
+    return card_background_colors[unsigned(group) <
+                                  ARRAY_SIZE(card_background_colors)
+                                  ? unsigned(group)
+                                  : unsigned(InfoBoxFactory::Group::OTHER)];
   }
 
   Color GetTitleColor(int i) const {

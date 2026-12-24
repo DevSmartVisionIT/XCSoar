@@ -20,6 +20,7 @@ static constexpr unsigned char geometry_counts[] = {
   12, // 3 rows X 4 boxes
   15, // 3 rows X 5 boxes
   18, // 3 rows X 6 boxes
+  12, // 3 rows X 4 boxes below, or 6 left and 6 right
 };
 
 namespace InfoBoxLayout {
@@ -351,6 +352,22 @@ InfoBoxLayout::Calculate(PixelRect rc, InfoBoxSettings::Geometry geometry,
     }
     break;
 
+  case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
+    if (layout.landscape) {
+      rc.left = MakeLeftColumn(layout, layout.positions, 6,
+                               rc.left, rc.top, rc.bottom);
+      rc.right = MakeRightColumn(layout, layout.positions + 6, 6,
+                                 rc.right, rc.top, rc.bottom);
+    } else {
+      rc.bottom = MakeBottomRow(layout, layout.positions + 8, 4,
+                                rc.left, rc.right, rc.bottom);
+      rc.bottom = MakeBottomRow(layout, layout.positions + 4, 4,
+                                rc.left, rc.right, rc.bottom);
+      rc.bottom = MakeBottomRow(layout, layout.positions, 4,
+                                rc.left, rc.right, rc.bottom);
+    }
+    break;
+
   case InfoBoxSettings::Geometry::RIGHT_16:
     rc.right = MakeRightColumn(layout, layout.positions + 8, 8,
                                rc.right, rc.top, rc.bottom);
@@ -452,6 +469,7 @@ InfoBoxLayout::ValidateGeometry(InfoBoxSettings::Geometry geometry,
     case InfoBoxSettings::Geometry::TOP_LEFT_10:
     case InfoBoxSettings::Geometry::LEFT_6_RIGHT_3_VARIO:
     case InfoBoxSettings::Geometry::LEFT_12_RIGHT_3_VARIO:
+    case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
       break;
 
     case InfoBoxSettings::Geometry::BOTTOM_8_VARIO:
@@ -497,6 +515,7 @@ InfoBoxLayout::ValidateGeometry(InfoBoxSettings::Geometry geometry,
     case InfoBoxSettings::Geometry::OBSOLETE_BOTTOM_RIGHT_12:
     case InfoBoxSettings::Geometry::TOP_LEFT_12:
     case InfoBoxSettings::Geometry::TOP_LEFT_10:
+    case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
       break;
 
     case InfoBoxSettings::Geometry::LEFT_6_RIGHT_3_VARIO:
@@ -587,6 +606,24 @@ InfoBoxLayout::CalcInfoBoxSizes(Layout &layout, PixelSize screen_size,
                                                               layout.control_size.height);
     } else {
       layout.control_size.width = 3 * screen_size.width / layout.count;
+      layout.control_size.height =
+        CalculateInfoBoxRowHeight(screen_size.height,
+                                  layout.control_size.width,
+                                  scale_title_font);
+    }
+
+    break;
+
+  case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
+    if (landscape) {
+      /* one column of six on each side */
+      layout.control_size.height = screen_size.height / 6;
+      layout.control_size.width =
+        CalculateInfoBoxColumnWidth(screen_size.width,
+                                    layout.control_size.height);
+    } else {
+      /* three rows of four */
+      layout.control_size.width = screen_size.width / 4;
       layout.control_size.height =
         CalculateInfoBoxRowHeight(screen_size.height,
                                   layout.control_size.width,
@@ -760,6 +797,24 @@ InfoBoxLayout::GetBorder(InfoBoxSettings::Geometry geometry, bool landscape,
         border |= BORDERTOP;
 
       if (i != 5 && i != 11 && i != 17)
+        border |= BORDERRIGHT;
+    }
+
+    break;
+
+  case InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6:
+    if (landscape) {
+      if (i != 5 && i != 11)
+        border |= BORDERBOTTOM;
+
+      if (i < 6)
+        border |= BORDERRIGHT;
+      else
+        border |= BORDERLEFT;
+    } else {
+      border |= BORDERTOP;
+
+      if (i % 4 != 3)
         border |= BORDERRIGHT;
     }
 

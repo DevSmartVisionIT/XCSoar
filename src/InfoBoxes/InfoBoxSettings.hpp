@@ -121,6 +121,14 @@ struct InfoBoxSettings {
     /** 18 infoboxes 3X6 split bottom/top or left/right */
     SPLIT_3X6 = 26,
 
+    /**
+     * 12 infoboxes below the map in three rows of four (portrait),
+     * or six along the left and six along the right (landscape).
+     * The map keeps the upper part of a portrait screen and the
+     * middle of a landscape one.
+     */
+    BOTTOM_3X4_SPLIT_2X6 = 27,
+
   } geometry;
 
   struct Panel {
@@ -166,6 +174,13 @@ struct InfoBoxSettings {
     TAB,
     SHADED,
     GLASS,
+
+    /**
+     * Each InfoBox is a dark rounded card, tinted by the kind of
+     * information it shows (see #InfoBoxFactory::Group).  The
+     * InfoBoxes are always dark in this style.
+     */
+    CARD,
   } border_style;
 
   Panel panels[MAX_PANELS];

@@ -64,6 +64,13 @@ Version 7.48 - not yet released
     the values which can be read are shown for repair
 
 * ui
+  - new InfoBox border style "Cards": each InfoBox is a dark rounded
+    card, tinted by the kind of information it shows (navigation,
+    task, time, speed, height and climb); it is the default
+  - new InfoBox geometry "12 Bottom (Portrait) or Left + Right
+    (Landscape)": three rows of four below the map, or six on each
+    side of it; it is the default, with twelve default InfoBoxes per
+    set, one row per kind of information
   - show only the logger pressure altitude in the "Alt IGC" InfoBox and
     display nothing when no connected device provides one, instead of
     falling back to ISA pressure altitude #3627

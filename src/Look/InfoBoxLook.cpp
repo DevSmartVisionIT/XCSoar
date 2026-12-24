@@ -61,6 +61,7 @@ InfoBoxLook::Initialise(bool _inverse, bool use_colors,
   }
 
   ReinitialiseLayout(width, scale_title_font);
+  InitialiseCards();
 
   colors[0] = COLOR_GRAY;
   if (HasColors() && use_colors) {
@@ -73,6 +74,78 @@ InfoBoxLook::Initialise(bool _inverse, bool use_colors,
   } else
     std::fill(colors + 1, colors + ARRAY_SIZE(colors),
               inverse ? COLOR_WHITE : COLOR_BLACK);
+}
+
+/**
+ * The accent of each kind of information in the "Cards" style.  The
+ * kinds which the pilot reads together share one accent: where am I
+ * going (blue), the task (violet), time (amber), speed (mint),
+ * height and climb (white), everything else (grey).
+ */
+static constexpr Color
+GetCardAccent(InfoBoxFactory::Group group) noexcept
+{
+  using InfoBoxFactory::Group;
+
+  switch (group) {
+  case Group::WAYPOINT:
+  case Group::GLIDE:
+  case Group::WIND:
+    return Color(0x8a, 0xb4, 0xff);
+
+  case Group::TASK:
+    return Color(0xd6, 0xb3, 0xff);
+
+  case Group::TIME:
+    return Color(0xf2, 0xcb, 0x84);
+
+  case Group::SPEED:
+  case Group::SETTING:
+    return Color(0x90, 0xee, 0xd1);
+
+  case Group::ALTITUDE:
+  case Group::VARIO:
+    return Color(0xf2, 0xf3, 0xf5);
+
+  case Group::AIRSPACE_TEAM:
+  case Group::SYSTEM:
+  case Group::OTHER:
+  case Group::COUNT:
+    break;
+  }
+
+  return Color(0xb9, 0xbe, 0xc5);
+}
+
+/** 30% of the accent over the near-black card. */
+static Color
+GetCardTint([[maybe_unused]] Color accent) noexcept
+{
+#ifdef GREYSCALE
+  /* no colour channels to mix; a greyscale screen has no cards */
+  return COLOR_BLACK;
+#else
+  constexpr unsigned base_r = 0x0b, base_g = 0x0d, base_b = 0x0f;
+  return Color(uint8_t((accent.Red() * 3u + base_r * 7u) / 10u),
+               uint8_t((accent.Green() * 3u + base_g * 7u) / 10u),
+               uint8_t((accent.Blue() * 3u + base_b * 7u) / 10u));
+#endif
+}
+
+void
+InfoBoxLook::InitialiseCards() noexcept
+{
+  card_gap_color = COLOR_BLACK;
+
+  for (unsigned i = 0; i < ARRAY_SIZE(card_accent_colors); ++i) {
+    const Color accent = HasColors()
+      ? GetCardAccent(InfoBoxFactory::Group(i))
+      : COLOR_WHITE;
+    card_accent_colors[i] = accent;
+    card_background_colors[i] = HasColors()
+      ? GetCardTint(accent)
+      : COLOR_BLACK;
+  }
 }
 
 static_assert(sizeof(InfoBoxLook::colors) / sizeof(Color) ==
@@ -94,6 +167,9 @@ InfoBoxLook::ReinitialiseLayout(unsigned width, unsigned scale_title_font)
 
   preview_padding = Layout::Scale(4);
   preview_radius = Layout::Scale(6);
+
+  card_margin = std::max(Layout::Scale(1u), 1u);
+  card_radius = Layout::Scale(6u);
 
   unit_fraction_pen.Create(Layout::ScaleFinePenWidth(1), value.fg_color);
 

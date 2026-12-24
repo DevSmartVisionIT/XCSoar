@@ -11,6 +11,7 @@
 #include "Renderer/UnitSymbolRenderer.hpp"
 #include "Screen/Layout.hpp"
 #include "ui/canvas/Canvas.hpp"
+#include "ui/canvas/Brush.hpp"
 #include "ui/event/KeyCode.hpp"
 #include "Dialogs/dlgInfoBoxAccess.hpp"
 #include "InfoBoxes/InfoBoxManager.hpp"
@@ -46,6 +47,25 @@ InfoBoxWindow::InfoBoxWindow(ContainerWindow &parent, PixelRect rc,
   Create(parent, rc, style);
 }
 
+bool
+InfoBoxWindow::IsCard() const noexcept
+{
+  /* a tinted card needs colours; e-paper keeps the plain box */
+  return HasColors() &&
+    settings.border_style == InfoBoxSettings::BorderStyle::CARD;
+}
+
+PixelRect
+InfoBoxWindow::GetCardRect() const noexcept
+{
+  PixelRect rc = GetClientRect();
+  const int margin = look.card_margin;
+  if (rc.GetWidth() > unsigned(4 * margin) &&
+      rc.GetHeight() > unsigned(4 * margin))
+    rc.Grow(-margin);
+  return rc;
+}
+
 void
 InfoBoxWindow::SetTitle(const char *_title)
 {
@@ -65,6 +85,9 @@ InfoBoxWindow::PaintTitle(Canvas &canvas)
   const bool is_selected = HasFocus() || dragging || force_draw_selector;
   if (is_selected)
     canvas.SetTextColor(look.title.fg_color);
+  else if (IsCard() && data.title_color == 0)
+    /* the title names the kind of information by its accent */
+    canvas.SetTextColor(look.GetCardAccentColor(group));
   else
     canvas.SetTextColor(look.GetTitleColor(data.title_color));
 
@@ -178,7 +201,19 @@ InfoBoxWindow::Paint(Canvas &canvas)
        : look.background_color);
   
   const PixelRect rc = GetClientRect();
-  if (settings.border_style == InfoBoxSettings::BorderStyle::GLASS)
+  if (IsCard()) {
+    canvas.DrawFilledRectangle(rc, look.card_gap_color);
+
+    const PixelRect card = GetCardRect();
+    const unsigned radius =
+      std::min(look.card_radius,
+               std::min(card.GetWidth(), card.GetHeight()) / 4u);
+    canvas.SelectNullPen();
+    canvas.Select(Brush{pressed || is_selected
+                        ? background_color
+                        : look.GetCardBackgroundColor(group)});
+    canvas.DrawRoundRectangle(card, {radius * 2, radius * 2});
+  } else if (settings.border_style == InfoBoxSettings::BorderStyle::GLASS)
     DrawGlassBackground(canvas, rc, background_color);
   else
     canvas.DrawFilledRectangle(rc, background_color);
@@ -225,9 +260,11 @@ InfoBoxWindow::Paint(Canvas &canvas)
 }
 
 void
-InfoBoxWindow::SetContentProvider(std::unique_ptr<InfoBoxContent> _content)
+InfoBoxWindow::SetContentProvider(std::unique_ptr<InfoBoxContent> _content,
+                                  InfoBoxFactory::Group _group)
 {
   content = std::move(_content);
+  group = _group;
   if (content)
     content->SetSlot(id);
 
@@ -362,7 +399,11 @@ InfoBoxWindow::OnResize(PixelSize new_size) noexcept
 {
   PaintWindow::OnResize(new_size);
 
-  PixelRect rc = GetClientRect();
+  /* the text stays inside the card, with a little air on each side */
+  const bool is_card = IsCard();
+  PixelRect rc = is_card ? GetCardRect() : GetClientRect();
+  if (is_card && rc.GetWidth() > 4 * look.card_margin)
+    rc.Grow(-(int)look.card_margin, 0);
 
   if (border_kind & BORDERLEFT)
     rc.left += look.border_width;

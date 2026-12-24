@@ -63,26 +63,34 @@ InfoBoxSettings::SetDefaults() noexcept
 {
   use_final_glide = false;
 
-  geometry = Geometry::SPLIT_8;
+  geometry = Geometry::BOTTOM_3X4_SPLIT_2X6;
 
   use_colors = true;
   theme = Theme::FOLLOW_GLOBAL;
-  border_style = BorderStyle::SHADED;
+  border_style = BorderStyle::CARD;
 
   for (unsigned i = 0; i < MAX_PANELS; ++i)
     panels[i].Clear();
 
-  static constexpr unsigned DFLT_CONFIG_BOXES = 9;
+  /* One row of four per kind of information, as the default
+     geometry draws them in portrait: where am I going, then the
+     task, then height, climb and speed.  The first row is the same
+     in every flight mode, so the pilot always finds it. */
+  static constexpr unsigned DFLT_CONFIG_BOXES = 12;
   static constexpr unsigned DFLT_CONFIG_PANELS = 4;
   static constexpr Type contents[DFLT_CONFIG_PANELS][DFLT_CONFIG_BOXES] = {
-    { e_WP_Distance,   e_TL_Avg,          NavAltitude,        e_HeightAGL,   e_TL_Gain,
-      e_MacCready,     e_TL_Time,         e_Thermal_30s,      e_TimeLocal },
-    { e_WP_Distance,   e_Alternate_1_GR,  NavAltitude,        e_HeightAGL,   e_WP_AltDiff,
-      e_MacCready,     e_Speed_GPS,       e_GR_Avg,           e_GR_Cruise },
-    { e_WP_Distance,   e_Alternate_1_GR,  NavAltitude,        e_HeightAGL,   e_Fin_AltDiff,
-      e_MacCready,     e_Fin_GR,          e_GR_Avg,           e_Fin_Time },
-    { e_WP_Name,       e_Fin_TimeLocal,   e_WP_Distance,      e_WP_Time,     e_Fin_Distance,
-      e_Fin_Time,      e_TimeLocal,       e_TimeSinceTakeoff, e_CC_Speed }
+    { e_WP_Distance,   NEXT_ARROW,        WIND_ARROW,         e_WP_AltDiff,
+      e_AAT_dT_or_ETA, e_Thermal_Avg,     e_Thermal_Gain,     e_TL_Avg,
+      NavAltitude,     e_HeightAGL,       e_Thermal_30s,      e_MacCready },
+    { e_WP_Distance,   NEXT_ARROW,        WIND_ARROW,         e_WP_AltDiff,
+      e_AAT_dT_or_ETA, e_SpeedTaskAvg,    e_Fin_AltDiff,      e_Fin_Distance,
+      NavAltitude,     e_HeightAGL,       e_Speed_GPS,        e_MacCready },
+    { e_WP_Distance,   NEXT_ARROW,        WIND_ARROW,         e_Fin_GR,
+      e_AAT_dT_or_ETA, e_Fin_TimeLocal,   e_Fin_AltDiff,      e_Fin_Distance,
+      NavAltitude,     e_HeightAGL,       e_GR_Instantaneous, e_MacCready },
+    { e_WP_Name,       e_WP_Time,         e_Home_Distance,    e_Home_AltDiff,
+      e_Fin_TimeLocal, e_Fin_Time,        e_CC_Speed,         e_Fin_Distance,
+      e_TimeLocal,     e_TimeSinceTakeoff, e_Battery,         e_GR_Avg }
   };
 
   assert(MAX_PANELS >= DFLT_CONFIG_PANELS);

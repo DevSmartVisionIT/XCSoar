@@ -475,16 +475,16 @@ msgid "Start Turnpoint"
 msgstr "Pto. virada inicial"
 
 msgid "Arm start"
-msgstr "Armar largada"
+msgstr "Registrar largada"
 
 msgid "Arm turn"
-msgstr "Armar virada"
+msgstr "Registrar ponto"
 
 msgid "Disarm start"
-msgstr "Desarmar largada"
+msgstr "Cancelar largada"
 
 msgid "Disarm turn"
-msgstr "Desarmar virada"
+msgstr "Cancelar ponto"
 
 msgid ""
 "Advance\n"
@@ -675,7 +675,7 @@ msgid "Hold turn"
 msgstr "Esperar virada"
 
 msgid "Armed start activated"
-msgstr "Início armado ativado"
+msgstr "Largada registrada"
 
 msgid "Auto. MacCready on"
 msgstr "MacCready autom LIGADO"
@@ -4893,10 +4893,10 @@ msgid "Minimum AAT task time in minutes."
 msgstr "Tempo mínimo de prova AAT em minutos."
 
 msgid "Arm start manually"
-msgstr "Armamento manualmente"
+msgstr "Registrar largada manualmente"
 
 msgid "Configure whether the start must be armed manually or automatically."
-msgstr "Configurar se o início deve ser armado manualmente ou automaticamente."
+msgstr "Configurar se a largada deve ser registrada manualmente ou automaticamente."
 
 msgid "Score start exit"
 msgstr "Altura Largada"
@@ -5387,16 +5387,16 @@ msgid "Maximum start speed exceeded"
 msgstr "Velocidade de partida máxima excedida"
 
 msgid "In area, arm turn when ready"
-msgstr "Na área, arme a virada quando pronto"
+msgstr "Na área, registre o ponto quando pronto"
 
 msgid "Area reached, arm turn when ready"
-msgstr "Área alcançada, arme a virada quando pronto"
+msgstr "Área alcançada, registre o ponto quando pronto"
 
 msgid "In start area, arm start when ready"
-msgstr "Na área de largada, arme a largada quando pronto"
+msgstr "Na área de largada, registre a largada quando pronto"
 
 msgid "Arm"
-msgstr "Armar"
+msgstr "Registrar"
 
 msgid "Dismiss"
 msgstr "Descartar"
@@ -13068,3 +13068,15 @@ msgstr "Define até onde o zoom automático pode afastar a visualização do map
 
 msgid "No QNH"
 msgstr ""
+
+#, no-c-format
+msgid "Cards"
+msgstr "Cartões"
+
+#, no-c-format
+msgid "Draws each InfoBox as a dark rounded card, tinted by the kind of information it shows."
+msgstr "Desenha cada InfoBox como um cartão escuro de cantos arredondados, colorido conforme o tipo de informação que mostra."
+
+#, no-c-format
+msgid "12 Bottom (Portrait) or Left + Right (Landscape)"
+msgstr "12 embaixo (em pé) ou esquerda + direita (deitado)"

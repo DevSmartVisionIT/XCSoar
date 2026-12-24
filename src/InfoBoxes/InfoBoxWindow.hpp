@@ -4,6 +4,7 @@
 #pragma once
 
 #include "InfoBoxes/Content/Base.hpp"
+#include "InfoBoxes/Content/Group.hpp"
 #include "ui/window/LazyPaintWindow.hpp"
 #include "ui/event/PeriodicTimer.hpp"
 #include "ui/event/Timer.hpp"
@@ -34,6 +35,12 @@ class InfoBoxWindow : public LazyPaintWindow
    * used to check whether a custom repaint is necessary.
    */
   unsigned content_serial;
+
+  /**
+   * The kind of information the #content shows.  The "Cards" style
+   * takes the tint of the card from it.
+   */
+  InfoBoxFactory::Group group = InfoBoxFactory::Group::OTHER;
 
   InfoBoxData data;
 
@@ -136,7 +143,9 @@ public:
     return look;
   }
 
-  void SetContentProvider(std::unique_ptr<InfoBoxContent> _content);
+  void SetContentProvider(std::unique_ptr<InfoBoxContent> _content,
+                          InfoBoxFactory::Group _group=
+                          InfoBoxFactory::Group::OTHER);
 
   [[nodiscard]] bool HasContent() const noexcept {
     return content != nullptr;
@@ -181,6 +190,14 @@ private:
   void OnHoldArmed() noexcept;
   void StopLongPress() noexcept;
   void PaintLongPressGlow(Canvas &canvas) noexcept;
+
+  /** Is this InfoBox drawn as a card (the "Cards" style)? */
+  [[gnu::pure]]
+  bool IsCard() const noexcept;
+
+  /** The card inside the window; the rest is the gap to the next one. */
+  [[gnu::pure]]
+  PixelRect GetCardRect() const noexcept;
 
 protected:
   void OnDestroy() noexcept override;

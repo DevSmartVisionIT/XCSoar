@@ -72,6 +72,10 @@ static constexpr StaticEnumChoice infobox_border_list[] = {
     N_("Shaded"), nullptr /* TODO: help text */ },
   { InfoBoxSettings::BorderStyle::GLASS,
     N_("Glass"), nullptr /* TODO: help text */ },
+  { InfoBoxSettings::BorderStyle::CARD,
+    N_("Cards"),
+    N_("Draws each InfoBox as a dark rounded card, tinted by the kind "
+       "of information it shows.") },
   nullptr
 };
 
@@ -264,8 +268,12 @@ LayoutConfigPanel::Save(bool &_changed) noexcept
   changed |= SaveValueEnum(AppInfoBoxTheme, ProfileKeys::AppInfoBoxTheme,
                            ui_settings.info_boxes.theme);
 
-  changed |= SaveValueEnum(AppInfoBoxBorder, ProfileKeys::AppInfoBoxBorder,
-                           ui_settings.info_boxes.border_style);
+  /* the "Cards" style forces dark InfoBoxes and has its own
+     margins, so the look and the layout are rebuilt */
+  const bool info_box_border_changed =
+    SaveValueEnum(AppInfoBoxBorder, ProfileKeys::AppInfoBoxBorder,
+                  ui_settings.info_boxes.border_style);
+  changed |= info_box_border_changed;
 
   bool overlay_buttons_changed = false;
   if (SaveValue(ShowMenuButton, ProfileKeys::ShowMenuButton,
@@ -283,7 +291,10 @@ LayoutConfigPanel::Save(bool &_changed) noexcept
   DialogSettings &dialog_settings = CommonInterface::SetUISettings().dialog;
   changed |= SaveValueEnum(TabDialogStyle, ProfileKeys::AppDialogTabStyle, dialog_settings.tab_style);
 
-  if (info_box_geometry_changed)
+  if (info_box_border_changed)
+    CommonInterface::main_window->ReinitialiseLook();
+
+  if (info_box_geometry_changed || info_box_border_changed)
     CommonInterface::main_window->ReinitialiseLayout();
 
   _changed |= changed;
