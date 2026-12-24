@@ -1,0 +1,135 @@
+---
+# Lean Android-only build for the fork's working branches.
+#
+# build-native.yml builds every platform and only runs on master, the
+# release branches and tags.  This one builds just the sideload debug
+# APK, so a push to a working branch gives an installable file without
+# waiting for Linux, Kobo, Windows, macOS and iOS.
+#
+# The cache keys match build-native.yml on purpose: a working branch
+# can then restore what the last master build saved.
+name: build-android
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - computador-de-voo
+      - 'feat/**'
+    paths-ignore:
+      - '.clang-format'
+      - '.cursor/**'
+      - 'cloud/**'
+      - 'doc/**'
+      - 'fuzzer/**'
+      - 'kobo/**'
+      - 'python/**'
+      - 'NEWS.txt'
+      - 'AUTHORS'
+      - 'README.md'
+      - 'COPYING'
+      - 'PRIVACY.md'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEBUG: y
+  NDK: r26d
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-24.04
+    container: debian:trixie-slim
+    timeout-minutes: 120
+    steps:
+      - name: Install checkout dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git \
+            ca-certificates rsync openssh-client zstd
+
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Mark git directory as safe
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Cache ccache
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ANDROIDFAT-${{ env.DEBUG }}-ccache
+          restore-keys: |
+            ANDROIDFAT-ccache
+          max-size: 3G
+
+      - name: Configure ccache for cross-compilation
+        run: |
+          ccache --set-config compiler_check=content
+          ccache --set-config hard_link=false
+          ccache --set-config compression=true
+
+      - name: Restore downloads cache
+        uses: actions/cache/restore@v6
+        with:
+          path: output/download
+          key: downloads-union-${{ hashFiles('build/libboost.mk', 'build/kobo.mk', 'build/python/build/libs.py', 'build/python/build/angle.py', 'build/prefetch_downloads.py') }}
+          restore-keys: |
+            downloads-union-
+          enableCrossOsArchive: true
+
+      - name: Restore Android SDK/NDK cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/opt/android-sdk-linux
+            ~/opt/android-ndk-${{ env.NDK }}
+            ~/opt/bundletool
+          key: android-tools-${{ env.NDK }}-${{ hashFiles('ide/provisioning/install-android-tools.sh') }}
+
+      - name: Cache third-party libraries (Android)
+        uses: actions/cache@v6
+        with:
+          key: thirdparty-ANDROID-${{ hashFiles('build/thirdparty.py', 'build/pkg-config.sh', 'build/python/build/cmake.py', 'build/python/build/libs.py', 'build/python/build/project.py', 'build/python/build/*.py', 'build/thirdparty.mk', 'build/targets.mk', 'ide/provisioning/install-android-tools.sh', 'lib/**/patches/**') }}
+          path: |
+            ${{ github.workspace }}/output/ANDROID/armeabi-v7a/lib
+            ${{ github.workspace }}/output/ANDROID/arm64-v8a/lib
+            ${{ github.workspace }}/output/ANDROID/x86/lib
+            ${{ github.workspace }}/output/ANDROID/x86_64/lib
+
+      - name: Install dependencies
+        run: |
+          ./ide/provisioning/install-debian-packages.sh UPDATE
+          ./ide/provisioning/install-debian-packages.sh BASE
+          ./ide/provisioning/install-debian-packages.sh LINUX
+          ./ide/provisioning/install-debian-packages.sh ARM
+          ./ide/provisioning/install-debian-packages.sh LLVM
+          ./ide/provisioning/install-debian-packages.sh ANDROID
+          ./ide/provisioning/install-android-tools.sh NDK
+          ./ide/provisioning/install-android-tools.sh SDK
+          ./ide/provisioning/install-android-tools.sh BUNDLETOOL
+          ./ide/provisioning/install-debian-packages.sh CLEAN
+          echo "git_hash=$(git rev-parse --short "$GITHUB_SHA" 2>/dev/null || printf '%.7s' "$GITHUB_SHA")" >> $GITHUB_ENV
+
+      - name: Compile XCSoar
+        run: |
+          make -j$(nproc) TARGET=ANDROIDFAT DEBUG=${{ env.DEBUG }} \
+            USE_CCACHE=y V=2 \
+            output/ANDROID/bin/XCSoar-debug.apk
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: XCSoar-${{ env.git_hash }}-ANDROID.apk
+          path: output/ANDROID/bin/XCSoar-debug.apk
+
+      - name: Show ccache stats
+        run: ccache --show-stats || true
