@@ -18,7 +18,9 @@ on:
       - 'src/**'
       - 'Data/**'
       - 'build/**'
+      - 'test/**'
       - 'tools/preview-screenshots.sh'
+      - 'tools/check-igc-signature.sh'
       - '.github/workflows/preview-screenshots.yml'
 
 permissions:
@@ -79,6 +81,18 @@ jobs:
         run: |
           make -j$(nproc) TARGET=UNIX DEBUG=y USE_CCACHE=y \
             output/UNIX/bin/xcsoar
+
+      # The flight log must keep verifying with the keys of the
+      # released XCSoar, or scoring services will reject it.
+      - name: Check the IGC signature
+        run: |
+          make -j$(nproc) TARGET=UNIX DEBUG=y USE_CCACHE=y \
+            output/UNIX/bin/vali-xcs \
+            output/UNIX/bin/RunIGCWriter \
+            output/UNIX/bin/AppendGRecord \
+            output/UNIX/bin/TestGRecord
+          ./output/UNIX/bin/TestGRecord
+          ./tools/check-igc-signature.sh output/UNIX/bin
 
       - name: Take screenshots
         run: ./tools/preview-screenshots.sh output/UNIX/bin/xcsoar shots
