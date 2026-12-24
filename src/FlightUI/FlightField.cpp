@@ -11,6 +11,12 @@
 #include "Units/System.hpp"
 #include "Language/Language.hpp"
 #include "time/FloatDuration.hxx"
+#include "Engine/GlideSolvers/GlidePolar.hpp"
+#include "Engine/GlideSolvers/GlideState.hpp"
+#include "Engine/GlideSolvers/GlideResult.hpp"
+#include "Engine/GlideSolvers/MacCready.hpp"
+#include "Geo/GeoVector.hpp"
+#include "Geo/SpeedVector.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -283,6 +289,63 @@ UpdateNextArrival(FieldData &data) noexcept
   data.tone = difference >= 0 ? Tone::GOOD : Tone::BAD;
 }
 
+/** how long the pilot must have circled before the mean counts */
+static constexpr double MIN_CIRCLING_SECONDS = 60;
+
+/**
+ * How long the rest of the task takes if the climbs to come are like
+ * the climbs of this flight so far: the MacCready setting is replaced
+ * by the mean of all thermals flown.  Still air: the wind of this leg
+ * says nothing about the legs after it.
+ *
+ * @param mc the mean climb rate that was used [m/s]
+ * @return false if there is no such mean yet or no solution
+ */
+static bool
+EstimateRemainingTime(FloatDuration &time, double &mc) noexcept
+{
+  const MoreData &basic = CommonInterface::Basic();
+  const DerivedInfo &calculated = CommonInterface::Calculated();
+  const TaskStats &task_stats = calculated.ordered_task_stats;
+  const ComputerSettings &settings = CommonInterface::GetComputerSettings();
+
+  const double circling = calculated.time_circling.count();
+  if (circling < MIN_CIRCLING_SECONDS || calculated.total_height_gain <= 0)
+    return false;
+
+  if (!basic.NavAltitudeAvailable() ||
+      !task_stats.total.remaining.IsDefined())
+    return false;
+
+  GlidePolar polar = settings.polar.glide_polar_task;
+  if (!polar.IsValid())
+    return false;
+
+  mc = calculated.total_height_gain / circling;
+  polar.SetMC(mc);
+
+  const GeoVector &leg = task_stats.current_leg.vector_remaining;
+  const GeoVector vector(task_stats.total.remaining.GetDistance(),
+                         leg.IsValid() ? leg.bearing : Angle::Zero());
+  const double min_arrival_altitude =
+    task_stats.total.solution_remaining.min_arrival_altitude;
+  const GlideState state(vector, min_arrival_altitude,
+                         basic.nav_altitude, SpeedVector::Zero());
+
+  const GlideResult result =
+    MacCready::Solve(settings.task.glide, polar, state);
+  if (!result.IsOk())
+    return false;
+
+  time = result.time_elapsed;
+  return true;
+}
+
+/**
+ * The delta time: how much later (positive) or earlier (negative)
+ * than the task time I will finish if I fly to the targets as they
+ * are set now, given what has been flown and decided so far.
+ */
 static void
 UpdateDeltaTime(FieldData &data) noexcept
 {
@@ -295,15 +358,24 @@ UpdateDeltaTime(FieldData &data) noexcept
   if (!task_stats.has_targets || !task_stats.total.IsAchievable())
     return;
 
-  /* positive: I arrive after the minimum time, which is what the
-     pilot wants; negative: too early */
-  const FloatDuration delta = task_stats.total.time_remaining_start -
-    common_stats.aat_time_remaining;
+  /* the reference is the mean of all thermals of this flight; until
+     there is one, the MacCready setting */
+  FloatDuration remaining = task_stats.total.time_remaining_start;
+  double mc = 0;
+  const bool from_thermals = EstimateRemainingTime(remaining, mc);
+
+  const FloatDuration delta = remaining - common_stats.aat_time_remaining;
   FormatDuration(data.value, delta, true);
   data.tone = delta.count() < 0 ? Tone::BAD : Tone::GOOD;
 
-  /* the task time which is still to be flown */
-  FormatDuration(data.second, common_stats.aat_time_remaining);
+  if (from_thermals) {
+    /* say which climb rate the forecast stands on */
+    StaticString<16> rate;
+    FormatNumber(rate, Units::ToUserVSpeed(mc), 1);
+    data.second.Format("MC %s", rate.c_str());
+  } else
+    /* the task time which is still to be flown */
+    FormatDuration(data.second, common_stats.aat_time_remaining);
 }
 
 static void

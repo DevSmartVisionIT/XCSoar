@@ -7,6 +7,7 @@
 #include "ui/window/PaintWindow.hpp"
 
 struct FlightFieldLook;
+class Color;
 
 /**
  * One field of the flight screen.
