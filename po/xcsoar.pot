@@ -11736,3 +11736,45 @@ msgstr ""
 #, no-c-format
 msgid "12 Bottom (Portrait) or Left + Right (Landscape)"
 msgstr ""
+
+msgid "POINT"
+msgstr ""
+
+msgid "BEARING"
+msgstr ""
+
+msgid "WIND"
+msgstr ""
+
+msgid "ARR. "
+msgstr ""
+
+msgid "ARRIVAL"
+msgstr ""
+
+msgid "DELTA TIME"
+msgstr ""
+
+msgid "TASK SPD"
+msgstr ""
+
+msgid "TO GO"
+msgstr ""
+
+msgid "MCReady AUTO"
+msgstr ""
+
+msgid "MCReady MANUAL"
+msgstr ""
+
+msgid "ALT"
+msgstr ""
+
+msgid "ALT AGL"
+msgstr ""
+
+msgid "VARIO"
+msgstr ""
+
+msgid "GND SPD"
+msgstr ""

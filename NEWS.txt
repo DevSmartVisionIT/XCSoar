@@ -64,6 +64,11 @@ Version 7.48 - not yet released
     the values which can be read are shown for repair
 
 * ui
+  - the flight layout ("12 Bottom (Portrait) or Left + Right
+    (Landscape)") shows the fields of the flight screen instead of
+    InfoBoxes: a short label, one large value with its unit set small
+    beside it, and a second line below (heights and speeds also in
+    the other unit system, bearings as arrows)
   - new InfoBox border style "Cards": each InfoBox is a dark rounded
     card, tinted by the kind of information it shows (navigation,
     task, time, speed, height and climb); it is the default

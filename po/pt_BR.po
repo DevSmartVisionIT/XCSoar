@@ -13080,3 +13080,45 @@ msgstr "Desenha cada InfoBox como um cartão escuro de cantos arredondados, colo
 #, no-c-format
 msgid "12 Bottom (Portrait) or Left + Right (Landscape)"
 msgstr "12 embaixo (em pé) ou esquerda + direita (deitado)"
+
+msgid "POINT"
+msgstr "PONTO"
+
+msgid "BEARING"
+msgstr "RUMO"
+
+msgid "WIND"
+msgstr "VENTO"
+
+msgid "ARR. "
+msgstr "CHEG. "
+
+msgid "ARRIVAL"
+msgstr "CHEGADA"
+
+msgid "DELTA TIME"
+msgstr "DELTA TIME"
+
+msgid "TASK SPD"
+msgstr "VEL PROVA"
+
+msgid "TO GO"
+msgstr "FALTA"
+
+msgid "MCReady AUTO"
+msgstr "MCReady AUTO"
+
+msgid "MCReady MANUAL"
+msgstr "MCReady MANUAL"
+
+msgid "ALT"
+msgstr "ALT"
+
+msgid "ALT AGL"
+msgstr "ALT AGL"
+
+msgid "VARIO"
+msgstr "VÁRIO"
+
+msgid "GND SPD"
+msgstr "VEL SOLO"

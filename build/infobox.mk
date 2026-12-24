@@ -39,7 +39,10 @@ LIBINFOBOX_SOURCES = \
 	$(SRC)/InfoBoxes/Panel/ATCReference.cpp \
 	$(SRC)/InfoBoxes/Panel/ATCSetup.cpp \
 	$(SRC)/InfoBoxes/Panel/RadioEdit.cpp \
-	$(SRC)/InfoBoxes/Panel/CustomTextEdit.cpp
+	$(SRC)/InfoBoxes/Panel/CustomTextEdit.cpp \
+	$(SRC)/FlightUI/FlightField.cpp \
+	$(SRC)/FlightUI/FlightFieldLook.cpp \
+	$(SRC)/FlightUI/FlightFieldWindow.cpp
 
 LIBINFOBOX_DEPENDS = SCREEN
 

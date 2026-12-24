@@ -14,6 +14,8 @@
 #include "Profile/Current.hpp"
 #include "Interface.hpp"
 #include "UIState.hpp"
+#include "FlightUI/FlightFieldWindow.hpp"
+#include "FlightUI/FlightFieldLook.hpp"
 
 #include <cassert>
 
@@ -46,6 +48,24 @@ static bool infoboxes_ready = false;
 
 static InfoBoxWindow *infoboxes[InfoBoxSettings::Panel::MAX_CONTENTS];
 
+/* The fields of the flight screen.  With the flight layout they take
+   the place of the InfoBox windows: the positions come from the
+   InfoBox layout, but what is shown and how it looks is theirs. */
+static FlightFieldWindow *flight_fields[InfoBoxSettings::Panel::MAX_CONTENTS];
+static FlightFieldLook *flight_field_look;
+
+/**
+ * Does this layout show the fields of the flight screen instead of
+ * InfoBoxes?
+ */
+[[gnu::pure]]
+static bool
+UseFlightFields(const InfoBoxLayout::Layout &layout) noexcept
+{
+  return layout.count > 0 &&
+    layout.geometry == InfoBoxSettings::Geometry::BOTTOM_3X4_SPLIT_2X6;
+}
+
 // TODO locking
 void
 InfoBoxManager::Hide() noexcept
@@ -63,6 +83,8 @@ InfoBoxManager::Hide() noexcept
   for (unsigned i = 0; i < layout.count; i++) {
     if (infoboxes[i] != nullptr)
       infoboxes[i]->FastHide();
+    if (flight_fields[i] != nullptr)
+      flight_fields[i]->FastHide();
   }
 }
 
@@ -80,6 +102,8 @@ InfoBoxManager::Show() noexcept
   for (unsigned i = 0; i < layout.count; i++) {
     if (infoboxes[i] != nullptr)
       infoboxes[i]->Show();
+    if (flight_fields[i] != nullptr)
+      flight_fields[i]->Show();
   }
 
   SetDirty();
@@ -104,6 +128,9 @@ InfoBoxManager::DisplayInfoBox() noexcept
     CommonInterface::GetUISettings().info_boxes.panels[panel];
 
   for (unsigned i = 0; i < layout.count; i++) {
+    if (flight_fields[i] != nullptr)
+      flight_fields[i]->Refresh();
+
     if (infoboxes[i] == nullptr)
       continue;
 
@@ -176,6 +203,8 @@ InfoBoxManager::ScheduleRedraw() noexcept
   for (unsigned i = 0; i < layout.count; i++) {
     if (infoboxes[i] != nullptr)
       infoboxes[i]->Invalidate();
+    if (flight_fields[i] != nullptr)
+      flight_fields[i]->Invalidate();
   }
 }
 
@@ -206,8 +235,30 @@ InfoBoxManager::Create(ContainerWindow &parent,
   first = true;
   layout = _layout;
 
-  for (unsigned i = layout.count; i < InfoBoxSettings::Panel::MAX_CONTENTS; ++i)
+  for (unsigned i = 0; i < InfoBoxSettings::Panel::MAX_CONTENTS; ++i) {
     infoboxes[i] = nullptr;
+    flight_fields[i] = nullptr;
+  }
+
+  if (UseFlightFields(layout)) {
+    /* the flight screen: our own fields in the InfoBox positions */
+    delete flight_field_look;
+    flight_field_look = new FlightFieldLook();
+    flight_field_look->Initialise(layout.positions[0].GetSize());
+
+    WindowStyle field_style;
+    field_style.Hide();
+
+    for (unsigned i = layout.count; i-- > 0;)
+      flight_fields[i] =
+        new FlightFieldWindow(parent, layout.positions[i],
+                              *flight_field_look,
+                              FlightUI::GetDefaultKind(i), field_style);
+
+    infoboxes_hidden = true;
+    infoboxes_ready = true;
+    return;
+  }
 
   WindowStyle style;
   style.Hide();
@@ -265,7 +316,14 @@ InfoBoxManager::Destroy() noexcept
   for (unsigned i = 0; i < InfoBoxSettings::Panel::MAX_CONTENTS; ++i) {
     delete infoboxes[i];
     infoboxes[i] = nullptr;
+
+    delete flight_fields[i];
+    flight_fields[i] = nullptr;
   }
+
+  /* after the windows which refer to it */
+  delete flight_field_look;
+  flight_field_look = nullptr;
 }
 
 bool
